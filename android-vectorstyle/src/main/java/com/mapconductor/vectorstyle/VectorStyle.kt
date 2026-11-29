@@ -8,10 +8,10 @@ import com.mapconductor.core.map.VectorStyleMutationSupportKey
 import com.mapconductor.core.map.VectorStyleSupportKey
 import java.net.HttpURLConnection
 import java.net.URL
-import android.os.Handler
-import android.os.Looper
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 
 /**

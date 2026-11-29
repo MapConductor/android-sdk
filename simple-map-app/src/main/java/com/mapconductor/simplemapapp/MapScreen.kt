@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ElevatedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -54,15 +54,17 @@ fun DesignPanel(
 // そしてこのプレビューはシミュレーターです。実機に近いだけで、実機ではありません。
 @Composable
 fun MapScreen(modifier: Modifier = Modifier) {
-    val mapViewState = rememberMapLibreMapViewState(
-        mapDesign = MapLibreDesign.OsmBrightJa,
-        cameraPosition = MapCameraPosition(
-            position = GeoPoint(latitude = 35.0, longitude = 137.0),
-            zoom = 6.0,
-            bearing = 24.0,
-            tilt = 45.0,
-        ),
-    )
+    val mapViewState =
+        rememberMapLibreMapViewState(
+            mapDesign = MapLibreDesign.OsmBrightJa,
+            cameraPosition =
+                MapCameraPosition(
+                    position = GeoPoint(latitude = 35.0, longitude = 137.0),
+                    zoom = 6.0,
+                    bearing = 24.0,
+                    tilt = 45.0,
+                ),
+        )
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
         MapLibreMapView(
