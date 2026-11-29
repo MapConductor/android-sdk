@@ -1,10 +1,8 @@
 package com.mapconductor.example.pages.circle
 
-import kotlinx.coroutines.delay
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.foundation.background
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +16,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +54,7 @@ import com.mapconductor.example.ui.DemoMapPageScaffold
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 private val carrierNames = listOf("AT&T", "T-Mobile / Sprint", "Verizon", "Others")
@@ -63,7 +63,12 @@ private val carrierColors = listOf(Color(0xFF2563EB), Color(0xFFDB2777), Color(0
 // Drawn for this sample in the carrier's circle colour (not the carriers' logos); the
 // web and iOS samples ship the same drawing.
 private val carrierIcons =
-    listOf(R.drawable.ic_carrier_att, R.drawable.ic_carrier_tmobile, R.drawable.ic_carrier_verizon, R.drawable.ic_carrier_others)
+    listOf(
+        R.drawable.ic_carrier_att,
+        R.drawable.ic_carrier_tmobile,
+        R.drawable.ic_carrier_verizon,
+        R.drawable.ic_carrier_others,
+    )
 private val grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 private data class Antenna(
@@ -198,7 +203,11 @@ fun AntennaHorizonsPage(
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     mapState?.let { state ->
-                        MapViewContainer(state = state, modifier = modifier.padding(top = padding.calculateTopPadding()), onMapClick = { tap = null }) {
+                        MapViewContainer(
+                            state = state,
+                            modifier = modifier.padding(top = padding.calculateTopPadding()),
+                            onMapClick = { tap = null },
+                        ) {
                             Circles(
                                 states,
                                 onAddStart = { total -> adding = 0 to total },
@@ -228,10 +237,16 @@ fun AntennaHorizonsPage(
                         Text("US cell positions (MCC 310–314)", style = MaterialTheme.typography.titleMedium)
                         Text(
                             error
-                                ?: if (rows.isEmpty()) "Loading OpenCellID data…" else "${states.size} / ${rows.size} circles",
+                                ?: if (rows.isEmpty()) {
+                                    "Loading OpenCellID data…"
+                                } else {
+                                    "${states.size} / ${rows.size} circles"
+                                },
                         )
                         // total is 0 when nothing new is added: a filter that only hides cells, or the camera moving.
-                adding?.let { (added, total) -> Text(if (total == 0) "Drawing the map…" else "Adding to the map… $added / $total") }
+                        adding?.let { (added, total) ->
+                            Text(if (total == 0) "Drawing the map…" else "Adding to the map… $added / $total")
+                        }
                         TextButton(onClick = { alaska = !alaska }) { Text(if (alaska) "US overview" else "Alaska") }
                         Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             carrierNames.forEachIndexed { index, name ->
