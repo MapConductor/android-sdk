@@ -52,6 +52,23 @@ dependencyResolutionManagement {
                 content { includeGroup("com.mapconductor") }
             }
         }
+        // HERE SDK は HERE の Artifactory で配られている（要認証）。認証情報は
+        // ~/.gradle/gradle.properties の HERESDKArtifactoryUsername / Password ──
+        // HERE のガイドと同じ名前。無ければ従来どおり libs/ の .aar を使う
+        // （android-for-here/build.gradle.kts を参照）。
+        val hereUser = providers.gradleProperty("HERESDKArtifactoryUsername").orNull
+        val herePassword = providers.gradleProperty("HERESDKArtifactoryPassword").orNull
+        if (!hereUser.isNullOrEmpty() && !herePassword.isNullOrEmpty()) {
+            maven {
+                name = "HERE_SDK_Artifactory_Repository"
+                url = uri("https://repo.platform.here.com/artifactory/here-sdk-android")
+                credentials {
+                    username = hereUser
+                    password = herePassword
+                }
+                content { includeGroup("com.here.here-sdk.java.bundles") }
+            }
+        }
         flatDir {
             dirs(rootDir.resolve("libs"))
         }
