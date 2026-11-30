@@ -9,6 +9,10 @@ kotlin = "2.4.20"
 coreKtx = "1.16.0"
 appcompat = "1.7.1"
 
+# HERE SDK。Maven Central には無く、HERE の Artifactory（要認証）から取る。
+# android-for-here の単体ビルドの catalog と同じ版にそろえる。
+hereSdk = "4.28.2.0"
+
 junit = "4.13.2"
 junitVersion = "1.3.0"
 espressoCore = "3.7.0"
@@ -93,6 +97,9 @@ mapconductor-kml = { module = "com.mapconductor:kml" }
 # Mapbox
 mapbox-android = { module = "com.mapbox.maps:android-ndk27", version.ref = "mapboxAndroid" }
 tomtom-map-display = { module = "com.tomtom.sdk.maps:map-display-standard", version.ref = "tomtomMaps" }
+
+# HERE SDK（Explore の all-in-one バンドル）。認証情報が無いときは libs/ の .aar を使う
+here-sdk-explore = { module = "com.here.here-sdk.java.bundles:here-sdk-explore", version.ref = "hereSdk" }
 
 # MapLibre
 maplibre-sdk = { module = "org.maplibre.gl:android-sdk", version.ref = "mapLibreSdk" }
