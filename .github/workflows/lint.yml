@@ -127,20 +127,25 @@ jobs:
           echo "Changed modules: $changed_modules"
           echo "changed_modules=$changed_modules" >> $GITHUB_OUTPUT
 
-      - name: Fetch HERE SDK mock artifact
+      # android-for-here は HERE SDK を HERE の Artifactory から取る（settings.gradle.kts
+      # と android-for-here/build.gradle.kts を参照）。以前は 4.23.2.0 の mock の jar で
+      # 組んでいたが、mock は MapMarker などが final でないため、公開シグネチャの
+      # List に `? extends` が付き、実 SDK で取った apiCheck のベースラインと合わなかった。
+      - name: Configure HERE SDK Artifactory credentials
         if: steps.detect.outputs.changed_modules != ''
+        env:
+          HERE_USER: ${{ secrets.HERESDKArtifactoryUsername }}
+          HERE_PASSWORD: ${{ secrets.HERESDKArtifactoryPassword }}
         run: |
-          mkdir -p libs
-          target_path="libs/heresdk-explore-mock-4.23.2.0.210004.jar"
-          echo "Downloading HERE SDK mock artifact to $target_path"
-          curl --fail --show-error --silent --location \
-            -u "$GPR_USER:$GPR_TOKEN" \
-            -o "$target_path" \
-            "https://raw.githubusercontent.com/MapConductor/here-sdk-mocks/main/heresdk-explore-mock-4.23.2.0.210004.jar"
-          if [ ! -s "$target_path" ]; then
-            echo "Failed to download HERE SDK mock artifact"
+          if [ -z "$HERE_USER" ] || [ -z "$HERE_PASSWORD" ]; then
+            echo "::error::secrets HERESDKArtifactoryUsername / HERESDKArtifactoryPassword が設定されていません"
             exit 1
           fi
+          mkdir -p "$HOME/.gradle"
+          {
+            echo "HERESDKArtifactoryUsername=$HERE_USER"
+            echo "HERESDKArtifactoryPassword=$HERE_PASSWORD"
+          } >> "$HOME/.gradle/gradle.properties"
 
       - name: Run ktlintCheck
         if: steps.detect.outputs.changed_modules != ''
