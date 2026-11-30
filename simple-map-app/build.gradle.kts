@@ -150,14 +150,23 @@ dependencies {
 
     // Here Maps SDK
     implementation(project(":android-for-here"))
-    implementation(
-        fileTree(
-            mapOf(
-                "dir" to rootDir.resolve("libs").toString(),
-                "include" to arrayOf("heresdk*.jar", "heresdk*.aar"),
+    // 認証情報（HERESDKArtifactoryUsername / Password）があれば HERE の Artifactory から、
+    // 無ければ従来どおりルートの libs/ に置いた .aar から（android-for-here と同じ切り替え）。
+    val hereArtifactory =
+        !providers.gradleProperty("HERESDKArtifactoryUsername").orNull.isNullOrEmpty() &&
+            !providers.gradleProperty("HERESDKArtifactoryPassword").orNull.isNullOrEmpty()
+    if (hereArtifactory) {
+        implementation(libs.here.sdk.explore)
+    } else {
+        implementation(
+            fileTree(
+                mapOf(
+                    "dir" to rootDir.resolve("libs").toString(),
+                    "include" to arrayOf("heresdk*.jar", "heresdk*.aar"),
+                ),
             ),
-        ),
-    )
+        )
+    }
 
     implementation(project(":android-heatmap"))
 
