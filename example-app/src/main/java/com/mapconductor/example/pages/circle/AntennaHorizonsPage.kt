@@ -243,10 +243,9 @@ fun AntennaHorizonsPage(
                                     "${states.size} / ${rows.size} circles"
                                 },
                         )
-                        // total is 0 when nothing new is added: a filter that only hides cells, or the camera moving.
-                        adding?.let { (added, total) ->
-                            Text(if (total == 0) "Drawing the map…" else "Adding to the map… $added / $total")
-                        }
+                        // Progress shows only in the overlay over the map. A progress line here
+                        // would grow this card and shrink the map each time drawing starts, and
+                        // the resized map is drawn again: on HERE that never ends.
                         TextButton(onClick = { alaska = !alaska }) { Text(if (alaska) "US overview" else "Alaska") }
                         Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             carrierNames.forEachIndexed { index, name ->
