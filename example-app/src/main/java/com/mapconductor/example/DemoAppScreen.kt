@@ -13,6 +13,7 @@ import com.mapconductor.core.marker.ImageIcon
 import com.mapconductor.example.navigation.NavigationViewModel
 import com.mapconductor.example.pages.circle.AntennaHorizonsPage
 import com.mapconductor.example.pages.circle.CircleMapPage
+import com.mapconductor.example.pages.cloud.GbifBiodiversityPage
 import com.mapconductor.example.pages.geojson.basic.BasicGeoJSONMapPage
 import com.mapconductor.example.pages.geojson.layer.GeoJSONLayerMapPage
 import com.mapconductor.example.pages.groundimage.GroundImageMapPage
@@ -194,6 +195,10 @@ fun DemoAppScreen(initPage: String = "map") {
             SidebarSection(
                 title = "KML",
                 items = listOf(SidebarItem(id = "kml-layer", title = "KML Layer")),
+            ),
+            SidebarSection(
+                title = "Cloud",
+                items = listOf(SidebarItem(id = "gbif-japan", title = "Biodiversity in Japan (GBIF)")),
             ),
         )
 
@@ -451,6 +456,10 @@ fun DemoAppScreen(initPage: String = "map") {
                         KMLMapPage(
                             onToggleSidebar = navigationViewModel::toggleSidebar,
                         )
+                    }
+
+                    "gbif-japan" -> {
+                        GbifBiodiversityPage(onToggleSidebar = navigationViewModel::toggleSidebar)
                     }
 
                     "tilt-map" -> {

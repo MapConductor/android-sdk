@@ -26,6 +26,9 @@ ktlint {
 secrets {
     propertiesFileName = "secrets.properties"
     defaultPropertiesFileName = "local.defaults.properties"
+    // The App Check debug token stands in for Play Integrity, so it is kept out of
+    // BuildConfig and given only to the debuggable build types (below).
+    ignoreList.add("MC_APPCHECK_DEBUG_TOKEN")
 }
 
 // The Longdo Map SDK (com.longdo.map:sdk3) bundles its own copy of gson inside the AAR, which
@@ -101,16 +104,26 @@ android {
         missingDimensionStrategy("tomtom-sdk-version", "complete")
     }
 
+    // Firebase App Check's debug provider reads R.string.firebase_app_check_debug_token,
+    // and ignores it in a non-debuggable build.
+    val appCheckDebugToken = secretPlaceholders["MC_APPCHECK_DEBUG_TOKEN"]?.toString().orEmpty()
+
     buildTypes {
 
         create("local") {
             initWith(getByName("debug"))
             isDebuggable = true
             isMinifyEnabled = false
+            if (appCheckDebugToken.isNotEmpty()) {
+                resValue("string", "firebase_app_check_debug_token", appCheckDebugToken)
+            }
         }
 
         debug {
             isMinifyEnabled = false
+            if (appCheckDebugToken.isNotEmpty()) {
+                resValue("string", "firebase_app_check_debug_token", appCheckDebugToken)
+            }
         }
 
         release {
@@ -175,6 +188,8 @@ android {
         compose = true
 
         buildConfig = true
+        // For the App Check debug token (resValue in the debuggable build types).
+        resValues = true
     }
 
     bundle {
@@ -220,6 +235,12 @@ dependencies {
     implementation(libs.androidx.material.icons.core)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.appcompat)
+
+    // App Check for the GBIF page's query proxy: Play Integrity, or the debug provider
+    // in debuggable builds.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.appcheck.playintegrity)
+    implementation(libs.firebase.appcheck.debug)
 
     // Google Maps SDK
 //    implementation(libs.play.services.maps)
