@@ -83,8 +83,8 @@ android {
         // unitTest の manifest マージが「置換先が無い」で落ちる。ここで
         // defaultConfig に入れておくと test variant にも継承される。
         manifestPlaceholders += secretPlaceholders
-        // ArcGIS Maps SDK for Kotlin 300.x (bundled via android-for-arcgis) requires minSdk 28.
-        minSdk = maxOf(28, project.property("minSdk").toString().toInt())
+        // ArcGIS Maps SDK for Kotlin 300.x (bundled via android-for-arcgis) requires minSdk 29 (300.2.0 以降).
+        minSdk = maxOf(29, project.property("minSdk").toString().toInt())
         targetSdk = project.property("targetSdk").toString().toInt()
         ndk {
             abiFilters += listOf("arm64-v8a")
