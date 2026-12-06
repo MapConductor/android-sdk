@@ -1,7 +1,6 @@
 package com.mapconductor.example.pages.rasterlayer
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,10 +66,7 @@ fun RasterHeaderProbePage(
         RasterLayerMapComponent(
             mapViewState = mapViewState,
             rasterLayerState = rasterLayerState,
-            modifier =
-                modifier
-                    .fillMaxSize()
-                    .padding(paddings),
+            modifier = modifier.fillMaxSize(),
         )
     }
 }

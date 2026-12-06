@@ -139,8 +139,7 @@ fun VectorTilePage(
         Box(
             modifier =
                 modifier
-                    .fillMaxSize()
-                    .padding(paddings),
+                    .fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
             VectorTileMapComponent(
@@ -157,6 +156,7 @@ fun VectorTilePage(
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
+                        .padding(paddings)
                         // Clear of the attribution band the SDK draws along the
                         // bottom edge. A credit half-hidden behind this demo's
                         // own controls is not a credit -- and this page draws

@@ -2,7 +2,6 @@ package com.mapconductor.example.pages.marker.streettree
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -65,7 +64,7 @@ fun StreetTreePage(
                     mapViewState = state,
                     selectedMarker = selectedMarker,
                     markers = markers,
-                    modifier = modifier.padding(paddingValues),
+                    modifier = modifier,
                     onMapLoaded = viewModel::onMapLoaded,
                     onMapClick = viewModel::onMapClick,
                     onCameraMoveEnd = viewModel::onCameraMoveEnd,

@@ -1,6 +1,5 @@
 package com.mapconductor.example.pages.polyline
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -25,7 +24,7 @@ fun PolylineMapPage(
             polylineState = viewModel.polylineState,
             wayPointMarkers = viewModel.wayPointMarkers,
             mapViewState = mapViewState.value,
-            modifier = modifier.padding(paddings),
+            modifier = modifier,
         )
     }
 }

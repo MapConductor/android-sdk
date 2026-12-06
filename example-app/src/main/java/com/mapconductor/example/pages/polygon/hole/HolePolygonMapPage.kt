@@ -36,7 +36,7 @@ fun HolePolygonMapPage(
             MapViewContainer(
                 state = it,
                 cameraRestriction = viewModel.cameraRestriction,
-                modifier = modifier.padding(paddingValues),
+                modifier = modifier,
             ) {
                 Polygon(viewModel.polygonState)
                 viewModel.holeVertexMarkers.forEach { marker ->

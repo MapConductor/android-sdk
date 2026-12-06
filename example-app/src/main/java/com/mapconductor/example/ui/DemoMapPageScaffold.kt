@@ -22,11 +22,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mapconductor.arcgis.ArcGISDesign
@@ -291,18 +295,22 @@ fun DemoMapPageScaffold(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalSelectedProviderKey provides menuItems.elementAt(selectedIndex).key,
     ) {
+        // The map fills the whole screen, under the system bars and the
+        // provider menu. Pages put the map in all of it and nothing else: the
+        // padding they get is for their own buttons and cards, and keeps them
+        // clear of the status bar, the menu and the navigation bar.
         Scaffold { paddingValues ->
-            Box(
-                modifier =
-                    modifier
-                        .fillMaxSize()
-                        .padding(
-                            start = paddingValues.calculateStartPadding(layoutDirection = LayoutDirection.Ltr),
-                            end = paddingValues.calculateStartPadding(layoutDirection = LayoutDirection.Ltr),
-                            bottom = paddingValues.calculateBottomPadding(),
-                        ),
-            ) {
-                content(paddingValues)
+            val density = LocalDensity.current
+            var menuBottom by remember { mutableStateOf(paddingValues.calculateTopPadding()) }
+            val pagePaddings =
+                PaddingValues(
+                    top = menuBottom + 8.dp,
+                    start = paddingValues.calculateStartPadding(LayoutDirection.Ltr),
+                    end = paddingValues.calculateEndPadding(LayoutDirection.Ltr),
+                    bottom = paddingValues.calculateBottomPadding(),
+                )
+            Box(modifier = modifier.fillMaxSize()) {
+                content(pagePaddings)
 
                 Card(
                     modifier =
@@ -313,8 +321,10 @@ fun DemoMapPageScaffold(
                                 top = paddingValues.calculateTopPadding(),
                                 start = paddingValues.calculateStartPadding(LayoutDirection.Ltr) + 10.dp,
                                 end = paddingValues.calculateEndPadding(LayoutDirection.Ltr) + 10.dp,
-                                bottom = paddingValues.calculateBottomPadding(),
-                            ),
+                            ).onGloballyPositioned { coordinates ->
+                                val bottom = with(density) { coordinates.boundsInRoot().bottom.toDp() }
+                                if (bottom != menuBottom) menuBottom = bottom
+                            },
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 ) {
                     Row(
