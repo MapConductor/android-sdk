@@ -6,18 +6,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,8 +34,13 @@ import com.mapconductor.example.MapViewContainer
 import com.mapconductor.example.pages.vectortile.showProviderBasemap
 import com.mapconductor.example.ui.DefaultMapViewItems
 import com.mapconductor.example.ui.DemoMapPageScaffold
+import com.mapconductor.pmtiles.PMTilesExtract
 import com.mapconductor.pmtiles.PMTilesRasterLayer
+import com.mapconductor.pmtiles.PMTilesWriter
+import com.mapconductor.vectortile.OfflinePackage
+import com.mapconductor.vectortile.OfflinePackageDownloader
 import com.mapconductor.vectortile.VectorTileLayer
+import kotlinx.coroutines.launch
 
 /**
  * Reads PMTiles archives straight from a server, on whichever map is chosen.
@@ -39,6 +49,11 @@ import com.mapconductor.vectortile.VectorTileLayer
  * whose style names the archive with a `pmtiles://` URL. "Raster" shows USGS
  * imagery of Mount Whitney through `PMTilesRasterLayer`. Both read only the
  * ranges of the archive that the visible tiles need.
+ *
+ * "Download" keeps the area around the centre of the map on the device:
+ * for the vector archive an offline package (tiles, glyphs and sprite), for
+ * the raster one a small PMTiles archive cut out of the remote one. With
+ * "Airplane mode" on, only what was downloaded is drawn.
  */
 @Composable
 fun PMTilesPage(
@@ -48,6 +63,77 @@ fun PMTilesPage(
     var mode by remember { mutableStateOf(Mode.VECTOR) }
     var mapViewState by remember { mutableStateOf<MapViewStateInterface<*>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val packageDir = remember { context.filesDir.resolve("pmtiles-offline-florence") }
+    val rasterFile = remember { context.filesDir.resolve("pmtiles-offline-whitney.pmtiles") }
+    var offlinePackage by remember { mutableStateOf(OfflinePackage.open(packageDir)) }
+    var rasterOffline by remember { mutableStateOf(rasterFile.takeIf { it.isFile }) }
+    var airplane by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<String?>(null) }
+
+    /** Keeps the area around the map's centre, for the archive on screen. */
+    fun download() {
+        val center = mapViewState?.cameraPosition?.position ?: mode.camera.position
+        val half = 0.02
+        scope.launch {
+            runCatching {
+                when (mode) {
+                    Mode.VECTOR -> {
+                        offlinePackage = null
+                        offlinePackage =
+                            OfflinePackageDownloader.download(
+                                styleJson = PMTilesSamples.vectorStyle,
+                                bounds =
+                                    OfflinePackage.Bounds(
+                                        south = center.latitude - half,
+                                        west = center.longitude - half,
+                                        north = center.latitude + half,
+                                        east = center.longitude + half,
+                                    ),
+                                minZoom = 0,
+                                maxZoom = 15,
+                                directory = packageDir,
+                                onProgress = { progress = "${it.phase} ${it.done}/${it.total}" },
+                            )
+                    }
+                    Mode.RASTER -> {
+                        rasterOffline = null
+                        PMTilesExtract.extract(
+                            source = PMTilesSamples.RASTER_URL,
+                            area =
+                                PMTilesWriter.Bounds(
+                                    west = center.longitude - half,
+                                    south = center.latitude - half,
+                                    east = center.longitude + half,
+                                    north = center.latitude + half,
+                                ),
+                            minZoom = 8,
+                            maxZoom = 15,
+                            output = rasterFile,
+                            onProgress = { progress = "tiles ${it.done}/${it.total}" },
+                        )
+                        rasterOffline = rasterFile
+                    }
+                }
+            }.onFailure { message = "download failed: ${it.message}" }
+            progress = null
+        }
+    }
+
+    fun clear() {
+        when (mode) {
+            Mode.VECTOR -> {
+                OfflinePackage.delete(packageDir)
+                offlinePackage = null
+            }
+            Mode.RASTER -> {
+                rasterFile.delete()
+                rasterOffline = null
+            }
+        }
+    }
 
     val initCameraPosition = remember { Mode.VECTOR.camera }
 
@@ -81,20 +167,36 @@ fun PMTilesPage(
             mapViewState?.let { state ->
                 MapViewContainer(state = state) {
                     when (mode) {
+                        // Keyed on the mode so flipping it rebuilds the layer
+                        // and nothing lingers from a cache.
                         Mode.VECTOR ->
-                            VectorTileLayer(
-                                styleJson = PMTilesSamples.vectorStyle,
-                                asBasemap = true,
-                                onDiagnostics = { list ->
-                                    list.firstOrNull { it.contains("PMTiles") }?.let { message = it }
-                                },
-                            )
-                        Mode.RASTER ->
-                            PMTilesRasterLayer(
-                                url = PMTilesSamples.RASTER_URL,
-                                attribution = "USGS",
-                                onError = { message = "the archive could not be opened: ${it.message}" },
-                            )
+                            key(airplane, offlinePackage) {
+                                VectorTileLayer(
+                                    // A package carries the style it was made
+                                    // from, with the archive's range written in.
+                                    styleJson = offlinePackage?.styleJson ?: PMTilesSamples.vectorStyle,
+                                    asBasemap = true,
+                                    offlinePackage = offlinePackage,
+                                    online = !airplane,
+                                    onDiagnostics = { list ->
+                                        list.firstOrNull { it.contains("PMTiles") }?.let { message = it }
+                                    },
+                                )
+                            }
+                        Mode.RASTER -> {
+                            // The cut-out archive when there is one; offline
+                            // without one there is nothing to show.
+                            val url = rasterOffline?.path ?: PMTilesSamples.RASTER_URL.takeIf { !airplane }
+                            if (url != null) {
+                                key(url) {
+                                    PMTilesRasterLayer(
+                                        url = url,
+                                        attribution = "USGS",
+                                        onError = { message = "the archive could not be opened: ${it.message}" },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -116,7 +218,39 @@ fun PMTilesPage(
                             )
                         }
                     }
+                    val hasDownload = if (mode == Mode.VECTOR) offlinePackage != null else rasterOffline != null
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Button(
+                            onClick = ::download,
+                            enabled = progress == null && !airplane,
+                            modifier = Modifier.testTag("pmtiles-download"),
+                        ) {
+                            Text(if (progress == null) "Download" else "Downloading…", fontSize = 12.sp)
+                        }
+                        FilterChip(
+                            selected = airplane,
+                            onClick = { airplane = !airplane },
+                            label = {
+                                Text(if (airplane) "✈ Airplane mode ON" else "✈ Airplane mode", fontSize = 12.sp)
+                            },
+                            modifier = Modifier.testTag("pmtiles-airplane"),
+                        )
+                        OutlinedButton(
+                            onClick = ::clear,
+                            enabled = progress == null && hasDownload,
+                        ) { Text("Clear", fontSize = 12.sp) }
+                    }
                     Text(mode.caption, fontSize = 11.sp, color = Color(0xFF475569))
+                    val kept =
+                        when (mode) {
+                            Mode.VECTOR ->
+                                offlinePackage?.manifest?.let { "on device: ${it.tiles} tiles, ${it.bytes / 1024} KB" }
+                            Mode.RASTER -> rasterOffline?.let { "on device: ${it.length() / 1024} KB" }
+                        }
+                    Text(progress ?: kept ?: "nothing downloaded", fontSize = 11.sp, color = Color(0xFF475569))
                     message?.let { Text(it, fontSize = 11.sp, color = Color(0xFFB91C1C)) }
                 }
             }
