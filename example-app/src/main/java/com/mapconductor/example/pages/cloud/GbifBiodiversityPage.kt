@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
@@ -463,9 +464,11 @@ private fun SpeciesBubble(
     measure: Measure,
     selected: Selected,
 ) {
+    // Observed, so that the numbers follow a locale change.
+    val locale = LocalConfiguration.current.locales[0]
     Column(Modifier.width(240.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            "${taxon.label} · ${measure.label}: ${String.format(Locale.getDefault(), "%,d", selected.value)}",
+            "${taxon.label} · ${measure.label}: ${String.format(locale, "%,d", selected.value)}",
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = Color.Black,
@@ -494,7 +497,7 @@ private fun SpeciesBubble(
                             Text(row.name, fontSize = 13.sp, fontStyle = FontStyle.Italic, color = Color.Black)
                         }
                     }
-                    Text(String.format(Locale.getDefault(), "%,d", row.n), fontSize = 13.sp, color = Color.Gray)
+                    Text(String.format(locale, "%,d", row.n), fontSize = 13.sp, color = Color.Gray)
                 }
             }
         }
