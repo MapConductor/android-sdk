@@ -207,8 +207,7 @@ fun PMTilesPage(
         Box(
             modifier =
                 modifier
-                    .fillMaxSize()
-                    .padding(paddings),
+                    .fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
             mapViewState?.let { state ->
@@ -257,6 +256,7 @@ fun PMTilesPage(
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
+                        .padding(paddings)
                         .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 28.dp),
             ) {
                 Column(modifier = Modifier.padding(8.dp)) {

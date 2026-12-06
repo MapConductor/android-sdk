@@ -95,7 +95,7 @@ fun BostonRoadsPage(
         mapViewState.value?.let {
             MapViewContainer(
                 state = it,
-                modifier = modifier.padding(paddingValues),
+                modifier = modifier,
                 onMapClick = viewModel::onMapClick,
             ) {
                 // Before Polylines(): read when the roads are handed over.

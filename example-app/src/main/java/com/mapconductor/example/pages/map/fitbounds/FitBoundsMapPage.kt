@@ -34,7 +34,7 @@ fun FitBoundsMapPage(
             mapViewState = mapViewState.value,
             marker = viewModel.marker,
             boundsPolygon = boundsPolygon.value,
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier,
         )
 
         MessageCard(

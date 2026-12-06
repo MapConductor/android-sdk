@@ -38,7 +38,7 @@ fun PolygonsMapPage(
         mapViewState.value?.let {
             MapViewContainer(
                 state = it,
-                modifier = modifier.padding(paddingValues),
+                modifier = modifier,
             ) {
                 Polygons(states.value)
             }
