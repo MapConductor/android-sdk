@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -303,6 +304,8 @@ fun GbifBiodiversityPage(
             }
         }
 
+        if (loading) QueryingOverlay(Modifier.align(Alignment.Center))
+
         // Over the map, so that it never resizes the map.
         Card(
             Modifier
@@ -436,6 +439,31 @@ private fun status(
         )
     if (measure.key in result.approximate) text += " · species counts are estimates"
     return text
+}
+
+/**
+ * Shown over the middle of the map while BigQuery answers. It appears after
+ * 150 ms so that a quick answer does not flash, and it takes no touches, so the
+ * map can still be moved, which starts the next query.
+ */
+@Composable
+private fun QueryingOverlay(modifier: Modifier = Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(150)
+        visible = true
+    }
+    if (!visible) return
+    Card(modifier.testTag("gbif-querying")) {
+        Column(
+            Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+            Text("Querying BigQuery…", style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
 
 @Composable
