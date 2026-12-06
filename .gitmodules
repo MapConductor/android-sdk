@@ -67,3 +67,6 @@
 [submodule "android-vectortile"]
 	path = android-vectortile
 	url = git@github.com:MapConductor/android-vectortile.git
+[submodule "android-pmtiles"]
+	path = android-pmtiles
+	url = git@github.com:MapConductor/android-pmtiles.git
