@@ -42,6 +42,7 @@ import com.mapconductor.example.pages.marker.postoffice.PostOfficePage
 import com.mapconductor.example.pages.marker.postofficecluster.MarkerClusterMapPage as PostOfficeClusterMapPage
 import com.mapconductor.example.pages.marker.streettree.StreetTreePage
 import com.mapconductor.example.pages.offlinemap.OfflineMapPage
+import com.mapconductor.example.pages.pmtiles.PMTilesPage
 import com.mapconductor.example.pages.polygon.basic.PolygonMapPage
 import com.mapconductor.example.pages.polygon.boston.BostonBuildingsPage
 import com.mapconductor.example.pages.polygon.click.PolygonClickPage
@@ -182,6 +183,7 @@ fun DemoAppScreen(initPage: String = "map") {
                         SidebarItem(id = "vector-tile", title = "MapLibre Style"),
                         SidebarItem(id = "vector-style", title = "Style Adjustments"),
                         SidebarItem(id = "offline-map", title = "Offline Map"),
+                        SidebarItem(id = "pmtiles", title = "PMTiles"),
                     ),
             ),
             SidebarSection(
@@ -430,6 +432,12 @@ fun DemoAppScreen(initPage: String = "map") {
 
                     "vector-style" -> {
                         VectorStylePage(
+                            onToggleSidebar = navigationViewModel::toggleSidebar,
+                        )
+                    }
+
+                    "pmtiles" -> {
+                        PMTilesPage(
                             onToggleSidebar = navigationViewModel::toggleSidebar,
                         )
                     }

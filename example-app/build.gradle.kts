@@ -320,6 +320,7 @@ dependencies {
     debugImplementation(project(":android-marker-clustering"))
     debugImplementation(project(":android-heatmap"))
     debugImplementation(project(":android-vectortile"))
+    debugImplementation(project(":android-pmtiles"))
     debugImplementation(project(":android-vectorstyle"))
     debugImplementation(project(":android-geojson-layer"))
     debugImplementation(project(":android-kml"))
