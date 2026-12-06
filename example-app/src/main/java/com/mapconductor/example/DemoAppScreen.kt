@@ -54,6 +54,7 @@ import com.mapconductor.example.pages.polyline.PolylineMapPage
 import com.mapconductor.example.pages.polyline.boston.BostonRoadsPage
 import com.mapconductor.example.pages.rasterlayer.RasterHeaderProbePage
 import com.mapconductor.example.pages.rasterlayer.RasterLayerMapPage
+import com.mapconductor.example.pages.rectangle.RectanglePage
 import com.mapconductor.example.pages.startup.StartUpPage
 import com.mapconductor.example.pages.vectorstyle.VectorStylePage
 import com.mapconductor.example.pages.vectortile.VectorTilePage
@@ -167,6 +168,10 @@ fun DemoAppScreen(initPage: String = "map") {
                         SidebarItem(id = "polygons", title = "Polygons"),
                         SidebarItem(id = "boston-buildings", title = "Boston Buildings"),
                     ),
+            ),
+            SidebarSection(
+                title = "Rectangle",
+                items = listOf(SidebarItem(id = "rectangle", title = "Rectangle")),
             ),
             SidebarSection(
                 title = "Raster Layer",
@@ -432,6 +437,12 @@ fun DemoAppScreen(initPage: String = "map") {
 
                     "vector-style" -> {
                         VectorStylePage(
+                            onToggleSidebar = navigationViewModel::toggleSidebar,
+                        )
+                    }
+
+                    "rectangle" -> {
+                        RectanglePage(
                             onToggleSidebar = navigationViewModel::toggleSidebar,
                         )
                     }
