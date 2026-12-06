@@ -26,8 +26,8 @@ import com.mapconductor.core.map.MapCameraPosition
 import com.mapconductor.core.map.MapViewStateInterface
 import com.mapconductor.core.map.VectorStyleSupportKey
 import com.mapconductor.example.MapViewContainer
-import com.mapconductor.example.ui.DefaultMapViewItems
 import com.mapconductor.example.pages.vectortile.showProviderBasemap
+import com.mapconductor.example.ui.DefaultMapViewItems
 import com.mapconductor.example.ui.DemoMapPageScaffold
 import com.mapconductor.pmtiles.PMTilesRasterLayer
 import com.mapconductor.vectortile.VectorTileLayer
