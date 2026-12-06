@@ -360,7 +360,7 @@ fun OfflineMapPage(
  * The shade's outer ring: several degrees around the area, wherever it is,
  * kept inside the map's latitude and longitude range so it never wraps.
  */
-private fun maskRing(
+internal fun maskRing(
     a: GeoPoint,
     b: GeoPoint,
 ): List<GeoPoint> {
@@ -373,7 +373,7 @@ private fun maskRing(
 }
 
 /** The four corners between two opposite ones, as a ring. */
-private fun rectangle(
+internal fun rectangle(
     a: GeoPoint,
     b: GeoPoint,
 ): List<GeoPoint> {

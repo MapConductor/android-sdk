@@ -26,11 +26,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mapconductor.compose.marker.Marker
+import com.mapconductor.compose.polygon.Polygon
 import com.mapconductor.core.features.GeoPoint
 import com.mapconductor.core.map.MapCameraPosition
 import com.mapconductor.core.map.MapViewStateInterface
 import com.mapconductor.core.map.VectorStyleSupportKey
+import com.mapconductor.core.marker.ColorDefaultIcon
+import com.mapconductor.core.marker.MarkerState
+import com.mapconductor.core.polygon.PolygonState
 import com.mapconductor.example.MapViewContainer
+import com.mapconductor.example.pages.offlinemap.maskRing
+import com.mapconductor.example.pages.offlinemap.rectangle
 import com.mapconductor.example.pages.vectortile.showProviderBasemap
 import com.mapconductor.example.ui.DefaultMapViewItems
 import com.mapconductor.example.ui.DemoMapPageScaffold
@@ -40,6 +47,7 @@ import com.mapconductor.pmtiles.PMTilesWriter
 import com.mapconductor.vectortile.OfflinePackage
 import com.mapconductor.vectortile.OfflinePackageDownloader
 import com.mapconductor.vectortile.VectorTileLayer
+import kotlin.math.pow
 import kotlinx.coroutines.launch
 
 /**
@@ -50,10 +58,12 @@ import kotlinx.coroutines.launch
  * imagery of Mount Whitney through `PMTilesRasterLayer`. Both read only the
  * ranges of the archive that the visible tiles need.
  *
- * "Download" keeps the area around the centre of the map on the device:
- * for the vector archive an offline package (tiles, glyphs and sprite), for
- * the raster one a small PMTiles archive cut out of the remote one. With
- * "Airplane mode" on, only what was downloaded is drawn.
+ * "Select area…" puts two draggable markers on the map, as the offline
+ * page does: they are the south-west and north-east corners of the area to
+ * keep, and the rest of the map is shaded. "Download" then keeps that area
+ * on the device: for the vector archive an offline package (tiles, glyphs
+ * and sprite), for the raster one a small PMTiles archive cut out of the
+ * remote one. With "Airplane mode" on, only what was downloaded is drawn.
  */
 @Composable
 fun PMTilesPage(
@@ -73,11 +83,58 @@ fun PMTilesPage(
     var airplane by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<String?>(null) }
 
-    /** Keeps the area around the map's centre, for the archive on screen. */
+    // The area to download: shown only while it is being chosen.
+    var selecting by remember { mutableStateOf(false) }
+    var southWest by remember { mutableStateOf(GeoPoint(43.7550, 11.2350)) }
+    var northEast by remember { mutableStateOf(GeoPoint(43.7840, 11.2770)) }
+    val mask =
+        remember {
+            PolygonState(
+                id = "pmtiles-mask",
+                points = maskRing(southWest, northEast),
+                holes = listOf(rectangle(southWest, northEast)),
+                fillColor = Color(0x80000000),
+                strokeColor = Color.Transparent,
+                strokeWidth = 0.dp,
+                clickable = false,
+                zIndex = 10_000,
+            )
+        }
+
+    fun cornerMoved(dragged: MarkerState) {
+        val point = GeoPoint.from(dragged.position)
+        if (dragged.id == "pmtiles-sw") southWest = point else northEast = point
+        mask.points = maskRing(southWest, northEast)
+        mask.holes = listOf(rectangle(southWest, northEast))
+    }
+    val swMarker = remember { corner("pmtiles-sw", "SW", Color(0xFF1D4ED8), southWest, ::cornerMoved) }
+    val neMarker = remember { corner("pmtiles-ne", "NE", Color(0xFFB91C1C), northEast, ::cornerMoved) }
+
+    /**
+     * Shows the corners around the middle of the map as it is now, about
+     * half the screen apart at whatever zoom the map is at.
+     */
+    fun beginSelection() {
+        val camera = mapViewState?.cameraPosition ?: mode.camera
+        val center = camera.position
+        val scale = 2.0.pow(13.0 - camera.zoom)
+        southWest = GeoPoint(center.latitude - 0.0155 * scale, center.longitude - 0.0225 * scale)
+        northEast = GeoPoint(center.latitude + 0.0155 * scale, center.longitude + 0.0225 * scale)
+        swMarker.position = southWest
+        neMarker.position = northEast
+        mask.points = maskRing(southWest, northEast)
+        mask.holes = listOf(rectangle(southWest, northEast))
+        selecting = true
+    }
+
+    /** Keeps the chosen area of the archive on screen. */
     fun download() {
-        val center = mapViewState?.cameraPosition?.position ?: mode.camera.position
-        val half = 0.02
+        val south = minOf(southWest.latitude, northEast.latitude)
+        val north = maxOf(southWest.latitude, northEast.latitude)
+        val west = minOf(southWest.longitude, northEast.longitude)
+        val east = maxOf(southWest.longitude, northEast.longitude)
         scope.launch {
+            message = null
             runCatching {
                 when (mode) {
                     Mode.VECTOR -> {
@@ -85,13 +142,7 @@ fun PMTilesPage(
                         offlinePackage =
                             OfflinePackageDownloader.download(
                                 styleJson = PMTilesSamples.vectorStyle,
-                                bounds =
-                                    OfflinePackage.Bounds(
-                                        south = center.latitude - half,
-                                        west = center.longitude - half,
-                                        north = center.latitude + half,
-                                        east = center.longitude + half,
-                                    ),
+                                bounds = OfflinePackage.Bounds(south = south, west = west, north = north, east = east),
                                 minZoom = 0,
                                 maxZoom = 15,
                                 directory = packageDir,
@@ -102,13 +153,7 @@ fun PMTilesPage(
                         rasterOffline = null
                         PMTilesExtract.extract(
                             source = PMTilesSamples.RASTER_URL,
-                            area =
-                                PMTilesWriter.Bounds(
-                                    west = center.longitude - half,
-                                    south = center.latitude - half,
-                                    east = center.longitude + half,
-                                    north = center.latitude + half,
-                                ),
+                            area = PMTilesWriter.Bounds(west = west, south = south, east = east, north = north),
                             minZoom = 8,
                             maxZoom = 15,
                             output = rasterFile,
@@ -117,7 +162,8 @@ fun PMTilesPage(
                         rasterOffline = rasterFile
                     }
                 }
-            }.onFailure { message = "download failed: ${it.message}" }
+            }.onSuccess { selecting = false }
+                .onFailure { message = "download failed: ${it.message}" }
             progress = null
         }
     }
@@ -141,6 +187,7 @@ fun PMTilesPage(
     // switching to it.
     LaunchedEffect(mode, mapViewState) {
         message = null
+        selecting = false
         val state = mapViewState ?: return@LaunchedEffect
         state.moveCameraTo(mode.camera, durationMillis = 0)
         // The Florence archive is a whole basemap, so the map's own is put
@@ -198,6 +245,11 @@ fun PMTilesPage(
                             }
                         }
                     }
+                    if (selecting) {
+                        Polygon(mask)
+                        Marker(swMarker)
+                        Marker(neMarker)
+                    }
                 }
             }
 
@@ -223,25 +275,41 @@ fun PMTilesPage(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Button(
-                            onClick = ::download,
-                            enabled = progress == null && !airplane,
-                            modifier = Modifier.testTag("pmtiles-download"),
-                        ) {
-                            Text(if (progress == null) "Download" else "Downloading…", fontSize = 12.sp)
+                        if (selecting) {
+                            Button(
+                                onClick = ::download,
+                                enabled = progress == null && !airplane,
+                                modifier = Modifier.testTag("pmtiles-download"),
+                            ) {
+                                Text(if (progress == null) "Download" else "Downloading…", fontSize = 12.sp)
+                            }
+                            OutlinedButton(
+                                onClick = { selecting = false },
+                                enabled = progress == null,
+                                modifier = Modifier.testTag("pmtiles-cancel"),
+                            ) { Text("Cancel", fontSize = 12.sp) }
+                        } else {
+                            Button(
+                                onClick = ::beginSelection,
+                                enabled = !airplane,
+                                modifier = Modifier.testTag("pmtiles-select"),
+                            ) { Text("Select area…", fontSize = 12.sp) }
+                            FilterChip(
+                                selected = airplane,
+                                onClick = { airplane = !airplane },
+                                label = {
+                                    Text(
+                                        if (airplane) "✈ Airplane mode ON" else "✈ Airplane mode",
+                                        fontSize = 12.sp,
+                                    )
+                                },
+                                modifier = Modifier.testTag("pmtiles-airplane"),
+                            )
+                            OutlinedButton(
+                                onClick = ::clear,
+                                enabled = progress == null && hasDownload,
+                            ) { Text("Clear", fontSize = 12.sp) }
                         }
-                        FilterChip(
-                            selected = airplane,
-                            onClick = { airplane = !airplane },
-                            label = {
-                                Text(if (airplane) "✈ Airplane mode ON" else "✈ Airplane mode", fontSize = 12.sp)
-                            },
-                            modifier = Modifier.testTag("pmtiles-airplane"),
-                        )
-                        OutlinedButton(
-                            onClick = ::clear,
-                            enabled = progress == null && hasDownload,
-                        ) { Text("Clear", fontSize = 12.sp) }
                     }
                     Text(mode.caption, fontSize = 11.sp, color = Color(0xFF475569))
                     val kept =
@@ -250,7 +318,12 @@ fun PMTilesPage(
                                 offlinePackage?.manifest?.let { "on device: ${it.tiles} tiles, ${it.bytes / 1024} KB" }
                             Mode.RASTER -> rasterOffline?.let { "on device: ${it.length() / 1024} KB" }
                         }
-                    Text(progress ?: kept ?: "nothing downloaded", fontSize = 11.sp, color = Color(0xFF475569))
+                    val status =
+                        progress
+                            ?: "drag SW/NE to choose the area, then Download".takeIf { selecting }
+                            ?: kept
+                            ?: "nothing downloaded: Select area…, then Download"
+                    Text(status, fontSize = 11.sp, color = Color(0xFF475569))
                     message?.let { Text(it, fontSize = 11.sp, color = Color(0xFFB91C1C)) }
                 }
             }
@@ -274,6 +347,29 @@ private enum class Mode(
         camera = camera(36.5785, -118.2923, 13.0),
     ),
 }
+
+/** A draggable corner of the area to download. */
+private fun corner(
+    id: String,
+    label: String,
+    color: Color,
+    position: GeoPoint,
+    onMoved: (MarkerState) -> Unit,
+) = MarkerState(
+    id = id,
+    position = position,
+    draggable = true,
+    clickable = false,
+    icon =
+        ColorDefaultIcon(
+            fillColor = color,
+            strokeColor = Color.White,
+            label = label,
+            labelTextColor = Color.White,
+        ),
+    onDrag = onMoved,
+    onDragEnd = onMoved,
+)
 
 private fun camera(
     latitude: Double,
