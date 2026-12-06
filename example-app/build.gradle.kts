@@ -23,12 +23,26 @@ ktlint {
     }
 }
 
+/** The GBIF page's proxy and Firebase app (see local.defaults.properties). */
+val cloudBuildConfigKeys =
+    listOf(
+        "MC_CLOUD_ENDPOINT",
+        "MC_FIREBASE_API_KEY",
+        "MC_FIREBASE_APP_ID",
+        "MC_FIREBASE_PROJECT_ID",
+        "MC_FIREBASE_SENDER_ID",
+    )
+
 secrets {
     propertiesFileName = "secrets.properties"
     defaultPropertiesFileName = "local.defaults.properties"
     // The App Check debug token stands in for Play Integrity, so it is kept out of
     // BuildConfig and given only to the debuggable build types (below).
     ignoreList.add("MC_APPCHECK_DEBUG_TOKEN")
+    // The cloud settings are empty by default (local.defaults.properties), and the
+    // plugin writes an empty value into BuildConfig unquoted, which does not compile
+    // (CI has no secrets.properties). They are set below, always as strings.
+    cloudBuildConfigKeys.forEach { ignoreList.add(it) }
 }
 
 // The Longdo Map SDK (com.longdo.map:sdk3) bundles its own copy of gson inside the AAR, which
@@ -102,6 +116,12 @@ android {
 
         // TomTom Orbis SDK 2.x のプロダクトフレーバー次元を解決する（complete=オンライン地図）。
         missingDimensionStrategy("tomtom-sdk-version", "complete")
+
+        // Empty when not set: the GBIF page then says what to set.
+        cloudBuildConfigKeys.forEach { key ->
+            val value = secretPlaceholders[key]?.toString().orEmpty()
+            buildConfigField("String", key, "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
+        }
     }
 
     // Firebase App Check's debug provider reads R.string.firebase_app_check_debug_token,
