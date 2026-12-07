@@ -4,10 +4,14 @@ openmobilemaps = "4.0.0"
 agp = "9.2.1"
 
 core = "1.7.0"
-kotlin = "2.4.10"
+kotlin = "2.4.20"
 
 coreKtx = "1.16.0"
 appcompat = "1.7.1"
+
+# HERE SDK。Maven Central には無く、HERE の Artifactory（要認証）から取る。
+# android-for-here の単体ビルドの catalog と同じ版にそろえる。
+hereSdk = "4.28.2.0"
 
 junit = "4.13.2"
 junitVersion = "1.3.0"
@@ -27,12 +31,12 @@ mapboxAndroid = "11.33.0"
 tomtomMaps = "2.7.2"
 playServicesMaps = "20.1.0"
 
-arcgisMapsKotlin = "300.1.0"
+arcgisMapsKotlin = "300.2.0"
 vectordrawable = "1.2.0"
 ktLint = "14.2.0"
 mapLibreSdk = "13.7.1"
 mapLibreAnnotation = "3.0.2"
-maptilerSdk = "2.5.0"
+maptilerSdk = "2.7.0"
 longdoSdk = "1.3.0"
 # 9.0.4 はクラッシュする。`MapView.<init>` → `EncryptionUtils.decryptPublicConfig`
 # → `Cipher.doFinal` で `IllegalArgumentException: Null input buffer`。
@@ -42,6 +46,7 @@ longdoSdk = "1.3.0"
 mapplsSdk = "9.0.3"
 materialVersion = "1.14.0"
 coroutines = "1.9.0"
+firebaseBom = "35.2.0"
 ui = "1.11.4"
 # material3 は compose-ui とは別のバージョン系列。composeLibs（ui 系）を流用すると
 # 存在しない material3:1.7.8 を要求してクラスパスごと解決に失敗する。
@@ -94,6 +99,9 @@ mapconductor-kml = { module = "com.mapconductor:kml" }
 mapbox-android = { module = "com.mapbox.maps:android-ndk27", version.ref = "mapboxAndroid" }
 tomtom-map-display = { module = "com.tomtom.sdk.maps:map-display-standard", version.ref = "tomtomMaps" }
 
+# HERE SDK（Explore の all-in-one バンドル）。認証情報が無いときは libs/ の .aar を使う
+here-sdk-explore = { module = "com.here.here-sdk.java.bundles:here-sdk-explore", version.ref = "hereSdk" }
+
 # MapLibre
 maplibre-sdk = { module = "org.maplibre.gl:android-sdk", version.ref = "mapLibreSdk" }
 maplibre-annotation = { module = "org.maplibre.gl:android-plugin-annotation-v9", version.ref = "mapLibreAnnotation"}
@@ -133,6 +141,9 @@ androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graph
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "composeLibs" }
 androidx-compose-ui-unit = { group = "androidx.compose.ui", name = "ui-unit", version.ref = "composeLibs" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "ui" }
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-appcheck-playintegrity = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
+firebase-appcheck-debug = { group = "com.google.firebase", name = "firebase-appcheck-debug" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

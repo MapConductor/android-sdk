@@ -37,7 +37,7 @@ fun PolygonMapPage(
             mapViewState = mapViewState.value,
             polygonState = viewModel.polygonState,
             polygonVertexMarkers = viewModel.polygonVertexMarkers,
-            modifier = modifier.padding(paddingValues),
+            modifier = modifier,
         )
         MessageCard(
             title = "Polygon Example",

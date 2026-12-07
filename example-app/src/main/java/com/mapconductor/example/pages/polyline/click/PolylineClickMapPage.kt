@@ -32,7 +32,7 @@ fun PolylineClickMapPage(
             polylineState = viewModel.polylineState,
             markers = markers.value,
             mapViewState = mapViewState.value,
-            modifier = modifier.padding(paddingValues),
+            modifier = modifier,
         )
 
         MessageCard(

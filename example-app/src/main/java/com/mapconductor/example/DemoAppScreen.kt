@@ -13,6 +13,7 @@ import com.mapconductor.core.marker.ImageIcon
 import com.mapconductor.example.navigation.NavigationViewModel
 import com.mapconductor.example.pages.circle.AntennaHorizonsPage
 import com.mapconductor.example.pages.circle.CircleMapPage
+import com.mapconductor.example.pages.cloud.GbifBiodiversityPage
 import com.mapconductor.example.pages.geojson.basic.BasicGeoJSONMapPage
 import com.mapconductor.example.pages.geojson.layer.GeoJSONLayerMapPage
 import com.mapconductor.example.pages.groundimage.GroundImageMapPage
@@ -41,6 +42,7 @@ import com.mapconductor.example.pages.marker.postoffice.PostOfficePage
 import com.mapconductor.example.pages.marker.postofficecluster.MarkerClusterMapPage as PostOfficeClusterMapPage
 import com.mapconductor.example.pages.marker.streettree.StreetTreePage
 import com.mapconductor.example.pages.offlinemap.OfflineMapPage
+import com.mapconductor.example.pages.pmtiles.PMTilesPage
 import com.mapconductor.example.pages.polygon.basic.PolygonMapPage
 import com.mapconductor.example.pages.polygon.boston.BostonBuildingsPage
 import com.mapconductor.example.pages.polygon.click.PolygonClickPage
@@ -52,6 +54,7 @@ import com.mapconductor.example.pages.polyline.PolylineMapPage
 import com.mapconductor.example.pages.polyline.boston.BostonRoadsPage
 import com.mapconductor.example.pages.rasterlayer.RasterHeaderProbePage
 import com.mapconductor.example.pages.rasterlayer.RasterLayerMapPage
+import com.mapconductor.example.pages.rectangle.RectanglePage
 import com.mapconductor.example.pages.startup.StartUpPage
 import com.mapconductor.example.pages.vectorstyle.VectorStylePage
 import com.mapconductor.example.pages.vectortile.VectorTilePage
@@ -167,6 +170,10 @@ fun DemoAppScreen(initPage: String = "map") {
                     ),
             ),
             SidebarSection(
+                title = "Rectangle",
+                items = listOf(SidebarItem(id = "rectangle", title = "Rectangle")),
+            ),
+            SidebarSection(
                 title = "Raster Layer",
                 items = listOf(SidebarItem(id = "raster-layer", title = "Raster Layer")),
             ),
@@ -181,6 +188,7 @@ fun DemoAppScreen(initPage: String = "map") {
                         SidebarItem(id = "vector-tile", title = "MapLibre Style"),
                         SidebarItem(id = "vector-style", title = "Style Adjustments"),
                         SidebarItem(id = "offline-map", title = "Offline Map"),
+                        SidebarItem(id = "pmtiles", title = "PMTiles"),
                     ),
             ),
             SidebarSection(
@@ -194,6 +202,10 @@ fun DemoAppScreen(initPage: String = "map") {
             SidebarSection(
                 title = "KML",
                 items = listOf(SidebarItem(id = "kml-layer", title = "KML Layer")),
+            ),
+            SidebarSection(
+                title = "Cloud",
+                items = listOf(SidebarItem(id = "gbif-japan", title = "Biodiversity in Japan (GBIF)")),
             ),
         )
 
@@ -429,6 +441,18 @@ fun DemoAppScreen(initPage: String = "map") {
                         )
                     }
 
+                    "rectangle" -> {
+                        RectanglePage(
+                            onToggleSidebar = navigationViewModel::toggleSidebar,
+                        )
+                    }
+
+                    "pmtiles" -> {
+                        PMTilesPage(
+                            onToggleSidebar = navigationViewModel::toggleSidebar,
+                        )
+                    }
+
                     "offline-map" -> {
                         OfflineMapPage(
                             onToggleSidebar = navigationViewModel::toggleSidebar,
@@ -451,6 +475,10 @@ fun DemoAppScreen(initPage: String = "map") {
                         KMLMapPage(
                             onToggleSidebar = navigationViewModel::toggleSidebar,
                         )
+                    }
+
+                    "gbif-japan" -> {
+                        GbifBiodiversityPage(onToggleSidebar = navigationViewModel::toggleSidebar)
                     }
 
                     "tilt-map" -> {

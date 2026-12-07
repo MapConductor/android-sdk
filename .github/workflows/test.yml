@@ -13,18 +13,29 @@ name: Test
 #   かかるうえ不安定。別ワークフロー・別トリガにすること。
 # - `android-for-*`。HERE の aar、Mappls、GitHub Packages の資格情報を要する。
 #   ここが落ちる理由の大半は「鍵が無い」で、コードの問題ではない。
+#   ただし android-for-template は例外で、走らせる（下記）。
 #
 # 残した 5 モジュールは外部資格情報なしで通ることを確認済み。ロジックの大半は
 # android-sdk-core にある（テストファイル 33 本）。
+#
+# ## 雛形ドライバーの適合テスト
+#
+# android-for-template は地図 SDK に依存しない雛形なので、鍵なしで通る。その
+# TemplateDriverConformanceTest は「overlay の登録漏れ」のような、ビルドも
+# apiCheck も既存のテストも素通りして、黙って何も描かれなくなる壊れ方を捕まえる。
+# コアの変更で雛形が壊れたら、外部のドライバー作者も同じ壊れ方をするので、
+# コア側の変更と同じ PR で落ちるようにここで回す。
 
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
     branches:
       - main
+      - develop
   push:
     branches:
       - main
+      - develop
   workflow_dispatch:
 
 concurrency:
@@ -60,7 +71,8 @@ jobs:
             :android-sdk-compose:testDebugUnitTest \
             :android-kml:testDebugUnitTest \
             :android-geojson-layer:testDebugUnitTest \
-            :android-icons:testDebugUnitTest
+            :android-icons:testDebugUnitTest \
+            :android-for-template:testDebugUnitTest
 
       # 落ちたときに、どのテストがなぜ落ちたかをログを遡らずに読めるようにする。
       - name: Upload reports

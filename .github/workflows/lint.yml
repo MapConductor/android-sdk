@@ -1,7 +1,7 @@
 name: Lint Check on Push
 
-# branches: [main]
-#   → mainブランチ向けのPRのみで発火します
+# branches: [main, develop]
+#   → main・develop ブランチ向けのPRのみで発火します
 # types: [opened, synchronize, reopened, ready_for_review]
 #   → PRが作成された時・更新された時・下書きからreadyにした時だけ実行
 # closed や merged などは含まれません
@@ -13,6 +13,7 @@ on:
     types: [opened, reopened, synchronize, requested_review, ready_for_review]
     branches:
       - main
+      - develop
 
 # 同じブランチに新しいコミットが追加された場合、前のActionsの実行をキャンセルする
 concurrency:
@@ -70,7 +71,9 @@ jobs:
       - name: Read module list from projects.properties
         id: define
         run: |
-          modules=$(grep '^modules=' projects.properties | cut -d= -f2 | tr ',' ' ')
+          # modules= は行末の \ で複数行に続く。grep では 1 行目（example-app）しか拾えない。
+          modules=$(sed -n '/^modules=/,/[^\\]$/p' projects.properties \
+            | sed -e 's/^modules=//' -e 's/\\$//' | tr ',' '\n' | xargs -n1 | awk '!seen[$0]++' | xargs)
           echo "modules=$modules" >> $GITHUB_OUTPUT
           # here_sdk_name=$(grep '^hereSdkAarName=' gradle.properties | cut -d= -f2 | tr -d '\r')
           # echo "here_sdk_artifact=$here_sdk_name" >> $GITHUB_OUTPUT
@@ -126,20 +129,25 @@ jobs:
           echo "Changed modules: $changed_modules"
           echo "changed_modules=$changed_modules" >> $GITHUB_OUTPUT
 
-      - name: Fetch HERE SDK mock artifact
+      # android-for-here は HERE SDK を HERE の Artifactory から取る（settings.gradle.kts
+      # と android-for-here/build.gradle.kts を参照）。以前は 4.23.2.0 の mock の jar で
+      # 組んでいたが、mock は MapMarker などが final でないため、公開シグネチャの
+      # List に `? extends` が付き、実 SDK で取った apiCheck のベースラインと合わなかった。
+      - name: Configure HERE SDK Artifactory credentials
         if: steps.detect.outputs.changed_modules != ''
+        env:
+          HERE_USER: ${{ secrets.HERESDKArtifactoryUsername }}
+          HERE_PASSWORD: ${{ secrets.HERESDKArtifactoryPassword }}
         run: |
-          mkdir -p libs
-          target_path="libs/heresdk-explore-mock-4.23.2.0.210004.jar"
-          echo "Downloading HERE SDK mock artifact to $target_path"
-          curl --fail --show-error --silent --location \
-            -u "$GPR_USER:$GPR_TOKEN" \
-            -o "$target_path" \
-            "https://raw.githubusercontent.com/MapConductor/here-sdk-mocks/main/heresdk-explore-mock-4.23.2.0.210004.jar"
-          if [ ! -s "$target_path" ]; then
-            echo "Failed to download HERE SDK mock artifact"
+          if [ -z "$HERE_USER" ] || [ -z "$HERE_PASSWORD" ]; then
+            echo "::error::secrets HERESDKArtifactoryUsername / HERESDKArtifactoryPassword が設定されていません"
             exit 1
           fi
+          mkdir -p "$HOME/.gradle"
+          {
+            echo "HERESDKArtifactoryUsername=$HERE_USER"
+            echo "HERESDKArtifactoryPassword=$HERE_PASSWORD"
+          } >> "$HOME/.gradle/gradle.properties"
 
       - name: Run ktlintCheck
         if: steps.detect.outputs.changed_modules != ''
@@ -160,6 +168,11 @@ jobs:
         run: |
           echo "Running Android Lint for modules: ${{ steps.detect.outputs.changed_modules }}"
           for module in ${{ steps.detect.outputs.changed_modules }}; do
+            # simple-map-app は lint ツール自体が起動時に落ちる（BuiltinIssueRegistry の
+            # 初期化で gson が見つからない）。コードの指摘ではないので、ktlint だけ掛ける。
+            case "$module" in
+              simple-map-app) continue ;;
+            esac
             echo "Running lint for $module"
             if ./gradlew ":$module:lint"; then
               echo "✅ Android Lint passed for $module"

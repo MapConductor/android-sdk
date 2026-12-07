@@ -189,8 +189,7 @@ fun VectorStylePage(
         Box(
             modifier =
                 modifier
-                    .fillMaxSize()
-                    .padding(paddings),
+                    .fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
             mapViewState?.let { state ->
@@ -212,6 +211,7 @@ fun VectorStylePage(
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)
+                        .padding(paddings)
                         // Clear of the attribution band: this page draws
                         // OpenStreetMap, whose licence needs the credit
                         // readable.

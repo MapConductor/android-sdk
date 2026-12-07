@@ -64,3 +64,12 @@
 [submodule "android-icons-weather"]
 	path = android-icons-weather
 	url = git@github.com:MapConductor/android-icons-weather.git
+[submodule "android-vectortile"]
+	path = android-vectortile
+	url = git@github.com:MapConductor/android-vectortile.git
+[submodule "android-pmtiles"]
+	path = android-pmtiles
+	url = git@github.com:MapConductor/android-pmtiles.git
+[submodule "android-vectorstyle"]
+	path = android-vectorstyle
+	url = git@github.com:MapConductor/android-vectorstyle.git

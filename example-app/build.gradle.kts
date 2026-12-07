@@ -23,9 +23,26 @@ ktlint {
     }
 }
 
+/** The GBIF page's proxy and Firebase app (see local.defaults.properties). */
+val cloudBuildConfigKeys =
+    listOf(
+        "MC_CLOUD_ENDPOINT",
+        "MC_FIREBASE_API_KEY",
+        "MC_FIREBASE_APP_ID",
+        "MC_FIREBASE_PROJECT_ID",
+        "MC_FIREBASE_SENDER_ID",
+    )
+
 secrets {
     propertiesFileName = "secrets.properties"
     defaultPropertiesFileName = "local.defaults.properties"
+    // The App Check debug token stands in for Play Integrity, so it is kept out of
+    // BuildConfig and given only to the debuggable build types (below).
+    ignoreList.add("MC_APPCHECK_DEBUG_TOKEN")
+    // The cloud settings are empty by default (local.defaults.properties), and the
+    // plugin writes an empty value into BuildConfig unquoted, which does not compile
+    // (CI has no secrets.properties). They are set below, always as strings.
+    cloudBuildConfigKeys.forEach { ignoreList.add(it) }
 }
 
 // The Longdo Map SDK (com.longdo.map:sdk3) bundles its own copy of gson inside the AAR, which
@@ -83,8 +100,8 @@ android {
         // unitTest の manifest マージが「置換先が無い」で落ちる。ここで
         // defaultConfig に入れておくと test variant にも継承される。
         manifestPlaceholders += secretPlaceholders
-        // ArcGIS Maps SDK for Kotlin 300.x (bundled via android-for-arcgis) requires minSdk 28.
-        minSdk = maxOf(28, project.property("minSdk").toString().toInt())
+        // ArcGIS Maps SDK for Kotlin 300.x (bundled via android-for-arcgis) requires minSdk 29 (300.2.0 以降).
+        minSdk = maxOf(29, project.property("minSdk").toString().toInt())
         targetSdk = project.property("targetSdk").toString().toInt()
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -99,7 +116,17 @@ android {
 
         // TomTom Orbis SDK 2.x のプロダクトフレーバー次元を解決する（complete=オンライン地図）。
         missingDimensionStrategy("tomtom-sdk-version", "complete")
+
+        // Empty when not set: the GBIF page then says what to set.
+        cloudBuildConfigKeys.forEach { key ->
+            val value = secretPlaceholders[key]?.toString().orEmpty()
+            buildConfigField("String", key, "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
+        }
     }
+
+    // Firebase App Check's debug provider reads R.string.firebase_app_check_debug_token,
+    // and ignores it in a non-debuggable build.
+    val appCheckDebugToken = secretPlaceholders["MC_APPCHECK_DEBUG_TOKEN"]?.toString().orEmpty()
 
     buildTypes {
 
@@ -107,10 +134,16 @@ android {
             initWith(getByName("debug"))
             isDebuggable = true
             isMinifyEnabled = false
+            if (appCheckDebugToken.isNotEmpty()) {
+                resValue("string", "firebase_app_check_debug_token", appCheckDebugToken)
+            }
         }
 
         debug {
             isMinifyEnabled = false
+            if (appCheckDebugToken.isNotEmpty()) {
+                resValue("string", "firebase_app_check_debug_token", appCheckDebugToken)
+            }
         }
 
         release {
@@ -175,6 +208,8 @@ android {
         compose = true
 
         buildConfig = true
+        // For the App Check debug token (resValue in the debuggable build types).
+        resValues = true
     }
 
     bundle {
@@ -221,18 +256,33 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.appcompat)
 
+    // App Check for the GBIF page's query proxy: Play Integrity, or the debug provider
+    // in debuggable builds.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.appcheck.playintegrity)
+    implementation(libs.firebase.appcheck.debug)
+
     // Google Maps SDK
 //    implementation(libs.play.services.maps)
 
     // Here Maps SDK
-    implementation(
-        fileTree(
-            mapOf(
-                "dir" to rootDir.resolve("libs").toString(),
-                "include" to arrayOf("heresdk*.jar", "heresdk*.aar"),
+    // 認証情報（HERESDKArtifactoryUsername / Password）があれば HERE の Artifactory から、
+    // 無ければ従来どおりルートの libs/ に置いた .aar から（android-for-here と同じ切り替え）。
+    val hereArtifactory =
+        !providers.gradleProperty("HERESDKArtifactoryUsername").orNull.isNullOrEmpty() &&
+            !providers.gradleProperty("HERESDKArtifactoryPassword").orNull.isNullOrEmpty()
+    if (hereArtifactory) {
+        implementation(libs.here.sdk.explore)
+    } else {
+        implementation(
+            fileTree(
+                mapOf(
+                    "dir" to rootDir.resolve("libs").toString(),
+                    "include" to arrayOf("heresdk*.jar", "heresdk*.aar"),
+                ),
             ),
-        ),
-    )
+        )
+    }
 
     // Use project dependency for debug, Maven artifact for release
     // Align versions in release via the project BOM
@@ -270,6 +320,7 @@ dependencies {
     debugImplementation(project(":android-marker-clustering"))
     debugImplementation(project(":android-heatmap"))
     debugImplementation(project(":android-vectortile"))
+    debugImplementation(project(":android-pmtiles"))
     debugImplementation(project(":android-vectorstyle"))
     debugImplementation(project(":android-geojson-layer"))
     debugImplementation(project(":android-kml"))

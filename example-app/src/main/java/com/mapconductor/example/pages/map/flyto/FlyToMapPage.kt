@@ -47,7 +47,7 @@ fun FlyToMapPage(
             mapViewState = mapViewState.value,
             polylines = viewModel.polylines,
             markers = viewModel.markers,
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier,
         )
 
         // Control Panel
