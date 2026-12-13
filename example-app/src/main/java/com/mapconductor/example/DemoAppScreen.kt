@@ -16,6 +16,7 @@ import com.mapconductor.example.pages.circle.CircleMapPage
 import com.mapconductor.example.pages.cloud.GbifBiodiversityPage
 import com.mapconductor.example.pages.geojson.basic.BasicGeoJSONMapPage
 import com.mapconductor.example.pages.geojson.layer.GeoJSONLayerMapPage
+import com.mapconductor.example.pages.geopackage.GeoPackagePage
 import com.mapconductor.example.pages.groundimage.GroundImageMapPage
 import com.mapconductor.example.pages.groundimage.GroundImageResources
 import com.mapconductor.example.pages.heatmaplayer.HeatmapLayerPage
@@ -189,6 +190,7 @@ fun DemoAppScreen(initPage: String = "map") {
                         SidebarItem(id = "vector-style", title = "Style Adjustments"),
                         SidebarItem(id = "offline-map", title = "Offline Map"),
                         SidebarItem(id = "pmtiles", title = "PMTiles"),
+                        SidebarItem(id = "geopackage", title = "GeoPackage"),
                     ),
             ),
             SidebarSection(
@@ -449,6 +451,12 @@ fun DemoAppScreen(initPage: String = "map") {
 
                     "pmtiles" -> {
                         PMTilesPage(
+                            onToggleSidebar = navigationViewModel::toggleSidebar,
+                        )
+                    }
+
+                    "geopackage" -> {
+                        GeoPackagePage(
                             onToggleSidebar = navigationViewModel::toggleSidebar,
                         )
                     }

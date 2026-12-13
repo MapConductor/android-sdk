@@ -73,3 +73,6 @@
 [submodule "android-vectorstyle"]
 	path = android-vectorstyle
 	url = git@github.com:MapConductor/android-vectorstyle.git
+[submodule "android-geopackage"]
+	path = android-geopackage
+	url = git@github.com:MapConductor/android-geopackage.git
