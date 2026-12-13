@@ -4,6 +4,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mapconductor.example.pages.rasterlayer.probeExtraHeaders
+import com.mapconductor.example.pages.rasterlayer.probeMount
 import com.mapconductor.example.pages.rasterlayer.probeTemplate
 import com.mapconductor.example.pages.rasterlayer.probeUserAgent
 import org.junit.Assert.assertEquals
@@ -46,8 +47,12 @@ class RasterHeaderInstrumentedTest {
      * Android の計装テストはアプリと同じプロセスで動くので、テスト側で立てたサーバを
      * ページへ直接渡せる。
      */
-    private fun observe(providerKey: String): Observed {
+    private fun observe(
+        providerKey: String,
+        mount: Boolean = false,
+    ): Observed {
         val server = HeaderRecordingTileServer.start()
+        probeMount = mount
         probeTemplate = server.urlTemplate()
         probeUserAgent = EXPECTED_USER_AGENT
         probeExtraHeaders = mapOf(TEST_HEADER_NAME to EXPECTED_HEADER_VALUE)
@@ -81,12 +86,16 @@ class RasterHeaderInstrumentedTest {
             server.stop()
             probeTemplate = null
             probeExtraHeaders = null
+            probeMount = false
         }
     }
 
     /** ヘッダが載っていることを要求する（対応済みプロバイダ用）。 */
-    private fun assertHeadersSent(providerKey: String) {
-        val result = observe(providerKey)
+    private fun assertHeadersSent(
+        providerKey: String,
+        mount: Boolean = false,
+    ) {
+        val result = observe(providerKey, mount)
         assertTrue("$providerKey: タイルを取りに来ていない", result.count > 0)
         assertEquals(
             "$providerKey: userAgent がタイル要求に載っていない",
@@ -126,6 +135,35 @@ class RasterHeaderInstrumentedTest {
         assertHeadersSent("maplibre")
     }
 
+    /**
+     * `mountRasterLayer`（マーカータイル・MapViewStyle が使う upsert の道）で
+     * 載せたラスターにもヘッダが載る。add/update でしか規則を登録していなかった頃は
+     * ここだけ素通しになっていた。
+     */
+    @Test
+    fun mapLibreSendsRasterHeadersForMountedLayer() {
+        assertHeadersSent("maplibre", mount = true)
+    }
+
+    @Test
+    fun mapplsSendsRasterHeadersForMountedLayer() {
+        assertHeadersSent("mappls", mount = true)
+    }
+
+    /**
+     * MapTiler Android は WebView(MapLibre GL JS) でタイルを取る。WebView の要求を
+     * 横取りしてヘッダ付きで取り直している（`MapTilerRasterHeaderInjector`）。
+     */
+    @Test
+    fun mapTilerSendsRasterHeaders() {
+        assertHeadersSent("maptiler")
+    }
+
+    @Test
+    fun mapTilerSendsRasterHeadersForMountedLayer() {
+        assertHeadersSent("maptiler", mount = true)
+    }
+
     @Test
     fun googleMapsSendsRasterHeaders() {
         assertHeadersSent("googlemap")
@@ -151,25 +189,6 @@ class RasterHeaderInstrumentedTest {
     @Test
     fun tomTomIgnoresRasterHeaders() {
         assertHeadersIgnored("tomtom")
-    }
-
-    /**
-     * MapTiler Android は WebView(MapLibre GL JS) ベースで、タイル取得は WebView 内の
-     * fetch が行う。計測サーバ（`http://127.0.0.1`）へは WebView から到達できないので、
-     * **この方法では観測できない**。非対応であることは実装側の stub + ログで担保する。
-     *
-     * 「到達できないこと」を書き留めておくためのテスト。到達できるようになったら
-     * 落ちるので、そのときはヘッダの検証に切り替えること。観測できないまま
-     * `assertHeadersIgnored` を通すと、非対応を確かめたつもりで何も確かめていない。
-     */
-    @Test
-    fun mapTilerCannotBeMeasuredThroughWebView() {
-        val result = observe("maptiler")
-        assertEquals(
-            "maptiler: 計測サーバに到達した。観測できるならヘッダの検証に切り替えること",
-            0,
-            result.count,
-        )
     }
 
     @Test

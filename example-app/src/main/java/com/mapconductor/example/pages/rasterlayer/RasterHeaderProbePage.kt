@@ -9,9 +9,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.mapconductor.core.features.GeoPoint
 import com.mapconductor.core.map.MapCameraPosition
+import com.mapconductor.core.map.MapStyleHost
+import com.mapconductor.core.map.MapStyleInstallation
 import com.mapconductor.core.map.MapViewStateInterface
+import com.mapconductor.core.map.MapViewStyle
 import com.mapconductor.core.raster.RasterLayerSource
 import com.mapconductor.core.raster.RasterLayerState
+import com.mapconductor.example.MapViewContainer
 import com.mapconductor.example.ui.DefaultMapViewItems
 import com.mapconductor.example.ui.DemoMapPageScaffold
 
@@ -57,17 +61,42 @@ fun RasterHeaderProbePage(
         }
 
     var mapViewState by remember { mutableStateOf<MapViewStateInterface<*>?>(null) }
+    val mount = remember { probeMount }
 
     DemoMapPageScaffold(
         menuItems = DefaultMapViewItems(camera),
         onToggleSidebar = onToggleSidebar,
         onMapViewStateChanged = { mapViewState = it },
     ) { paddings ->
-        RasterLayerMapComponent(
-            mapViewState = mapViewState,
-            rasterLayerState = rasterLayerState,
-            modifier = modifier.fillMaxSize(),
-        )
+        if (mount) {
+            // mountRasterLayer 経由（マーカータイル・MapViewStyle と同じ道）で載せる。
+            val style = remember { MountedRasterStyle(rasterLayerState) }
+            mapViewState?.let {
+                MapViewContainer(
+                    modifier = modifier.fillMaxSize(),
+                    state = it,
+                    style = style,
+                )
+            }
+        } else {
+            RasterLayerMapComponent(
+                mapViewState = mapViewState,
+                rasterLayerState = rasterLayerState,
+                modifier = modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+/** ラスターを `MapStyleHost.upsertRaster`（= `mountRasterLayer`）で載せるだけのスタイル。 */
+private class MountedRasterStyle(
+    private val state: RasterLayerState,
+) : MapViewStyle {
+    override val key: String = "raster-header-probe-mount"
+
+    override fun install(host: MapStyleHost): MapStyleInstallation {
+        host.upsertRaster(state)
+        return MapStyleInstallation.of { host.removeRaster(state.id) }
     }
 }
 
@@ -79,3 +108,6 @@ var probeUserAgent: String = RasterLayerState.DEFAULT_USER_AGENT
 
 /** 送信を期待する追加ヘッダ。 */
 var probeExtraHeaders: Map<String, String>? = null
+
+/** true なら `RasterLayer` でなく `mountRasterLayer` 経由で載せる。 */
+var probeMount: Boolean = false
