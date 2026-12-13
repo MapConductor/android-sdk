@@ -150,6 +150,20 @@ class RasterHeaderInstrumentedTest {
         assertHeadersSent("mappls", mount = true)
     }
 
+    /**
+     * MapTiler Android は WebView(MapLibre GL JS) でタイルを取る。WebView の要求を
+     * 横取りしてヘッダ付きで取り直している（`MapTilerRasterHeaderInjector`）。
+     */
+    @Test
+    fun mapTilerSendsRasterHeaders() {
+        assertHeadersSent("maptiler")
+    }
+
+    @Test
+    fun mapTilerSendsRasterHeadersForMountedLayer() {
+        assertHeadersSent("maptiler", mount = true)
+    }
+
     @Test
     fun googleMapsSendsRasterHeaders() {
         assertHeadersSent("googlemap")
@@ -175,25 +189,6 @@ class RasterHeaderInstrumentedTest {
     @Test
     fun tomTomIgnoresRasterHeaders() {
         assertHeadersIgnored("tomtom")
-    }
-
-    /**
-     * MapTiler Android は WebView(MapLibre GL JS) ベースで、タイル取得は WebView 内の
-     * fetch が行う。計測サーバ（`http://127.0.0.1`）へは WebView から到達できないので、
-     * **この方法では観測できない**。非対応であることは実装側の stub + ログで担保する。
-     *
-     * 「到達できないこと」を書き留めておくためのテスト。到達できるようになったら
-     * 落ちるので、そのときはヘッダの検証に切り替えること。観測できないまま
-     * `assertHeadersIgnored` を通すと、非対応を確かめたつもりで何も確かめていない。
-     */
-    @Test
-    fun mapTilerCannotBeMeasuredThroughWebView() {
-        val result = observe("maptiler")
-        assertEquals(
-            "maptiler: 計測サーバに到達した。観測できるならヘッダの検証に切り替えること",
-            0,
-            result.count,
-        )
     }
 
     @Test
