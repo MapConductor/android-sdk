@@ -4,6 +4,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mapconductor.example.pages.rasterlayer.probeExtraHeaders
+import com.mapconductor.example.pages.rasterlayer.probeMount
 import com.mapconductor.example.pages.rasterlayer.probeTemplate
 import com.mapconductor.example.pages.rasterlayer.probeUserAgent
 import org.junit.Assert.assertEquals
@@ -46,8 +47,12 @@ class RasterHeaderInstrumentedTest {
      * Android の計装テストはアプリと同じプロセスで動くので、テスト側で立てたサーバを
      * ページへ直接渡せる。
      */
-    private fun observe(providerKey: String): Observed {
+    private fun observe(
+        providerKey: String,
+        mount: Boolean = false,
+    ): Observed {
         val server = HeaderRecordingTileServer.start()
+        probeMount = mount
         probeTemplate = server.urlTemplate()
         probeUserAgent = EXPECTED_USER_AGENT
         probeExtraHeaders = mapOf(TEST_HEADER_NAME to EXPECTED_HEADER_VALUE)
@@ -81,12 +86,16 @@ class RasterHeaderInstrumentedTest {
             server.stop()
             probeTemplate = null
             probeExtraHeaders = null
+            probeMount = false
         }
     }
 
     /** ヘッダが載っていることを要求する（対応済みプロバイダ用）。 */
-    private fun assertHeadersSent(providerKey: String) {
-        val result = observe(providerKey)
+    private fun assertHeadersSent(
+        providerKey: String,
+        mount: Boolean = false,
+    ) {
+        val result = observe(providerKey, mount)
         assertTrue("$providerKey: タイルを取りに来ていない", result.count > 0)
         assertEquals(
             "$providerKey: userAgent がタイル要求に載っていない",
@@ -124,6 +133,21 @@ class RasterHeaderInstrumentedTest {
     @Test
     fun mapLibreSendsRasterHeaders() {
         assertHeadersSent("maplibre")
+    }
+
+    /**
+     * `mountRasterLayer`（マーカータイル・MapViewStyle が使う upsert の道）で
+     * 載せたラスターにもヘッダが載る。add/update でしか規則を登録していなかった頃は
+     * ここだけ素通しになっていた。
+     */
+    @Test
+    fun mapLibreSendsRasterHeadersForMountedLayer() {
+        assertHeadersSent("maplibre", mount = true)
+    }
+
+    @Test
+    fun mapplsSendsRasterHeadersForMountedLayer() {
+        assertHeadersSent("mappls", mount = true)
     }
 
     @Test
