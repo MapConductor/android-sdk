@@ -321,6 +321,7 @@ dependencies {
     debugImplementation(project(":android-heatmap"))
     debugImplementation(project(":android-vectortile"))
     debugImplementation(project(":android-pmtiles"))
+    debugImplementation(project(":android-geopackage"))
     debugImplementation(project(":android-vectorstyle"))
     debugImplementation(project(":android-geojson-layer"))
     debugImplementation(project(":android-kml"))
