@@ -228,7 +228,7 @@ fun GeoPackagePage(
                     }
                     if (style != null && shownFeatures.isNotEmpty()) {
                         VectorTileLayer(
-                            styleJson = style,
+                            style = style,
                             zIndex = 1,
                             onDiagnostics = { lines ->
                                 lines.lastOrNull { it.contains("GeoPackage") || it.contains("could not") }?.let {

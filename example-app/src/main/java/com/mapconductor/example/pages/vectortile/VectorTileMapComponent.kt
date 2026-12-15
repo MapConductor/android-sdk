@@ -48,7 +48,7 @@ fun VectorTileMapComponent(
             // whose tiles happen to be rendered on-device from a vector style.
             if (styleJson != null) {
                 VectorTileLayer(
-                    styleJson = styleJson,
+                    style = styleJson,
                     rules = rules,
                     tileSize = tileSize,
                     opacity = opacity,

@@ -220,7 +220,7 @@ fun PMTilesPage(
                                 VectorTileLayer(
                                     // A package carries the style it was made
                                     // from, with the archive's range written in.
-                                    styleJson = offlinePackage?.styleJson ?: PMTilesSamples.vectorStyle,
+                                    style = offlinePackage?.styleJson ?: PMTilesSamples.vectorStyle,
                                     asBasemap = true,
                                     offlinePackage = offlinePackage,
                                     online = !airplane,

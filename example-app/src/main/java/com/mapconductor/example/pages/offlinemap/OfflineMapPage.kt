@@ -259,7 +259,7 @@ fun OfflineMapPage(
                         // point of the demonstration.
                         key(airplane, offlinePackage) {
                             VectorTileLayer(
-                                styleJson = style,
+                                style = style,
                                 asBasemap = true,
                                 offlinePackage = offlinePackage,
                                 online = !airplane,
