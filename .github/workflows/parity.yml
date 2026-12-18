@@ -1,0 +1,27 @@
+# Checks this SDK against the shared structure in MapConductor/parity (the
+# submodule at parity/): every part the manifest marks `ok` for this platform
+# must exist, under its name, in the layer the manifest says. When it fails,
+# either the manifest or this SDK moved; see parity/PLAN.md.
+name: parity
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: Fetch parity and the sources it reads
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule update --init --depth 1 parity android-sdk-core android-sdk-compose
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Check against the parity manifest
+        run: node parity/tools/check.mjs --platform android --repo . --table
