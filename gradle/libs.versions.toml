@@ -1,5 +1,8 @@
 [versions]
 composeLibs = "1.7.8"
+# 4.0.0 据え置き。example-app は 4.0.0 向けに当てた libmapscore.so（上流 PR #928、未マージ）を
+# pickFirst で優先している。5.0.0（2026-12-17、タグも changelog も無い）に上げると Java 側と
+# ネイティブ側の版がずれる。#928 が入った版が出てから .so ごと外して上げる。
 openmobilemaps = "4.0.0"
 agp = "9.2.1"
 
@@ -11,7 +14,7 @@ appcompat = "1.7.1"
 
 # HERE SDK。Maven Central には無く、HERE の Artifactory（要認証）から取る。
 # android-for-here の単体ビルドの catalog と同じ版にそろえる。
-hereSdk = "4.28.2.0"
+hereSdk = "4.29.0.0"
 
 junit = "4.13.2"
 junitVersion = "1.3.0"
@@ -27,16 +30,16 @@ composeBom = "2025.02.00"
 okhttp = "5.5.1"
 runner = "1.7.0"
 
-mapboxAndroid = "11.33.0"
-tomtomMaps = "2.7.2"
+mapboxAndroid = "11.37.1"
+tomtomMaps = "2.8.2"
 playServicesMaps = "20.1.0"
 
 arcgisMapsKotlin = "300.2.0"
 vectordrawable = "1.2.0"
 ktLint = "14.2.0"
-mapLibreSdk = "13.7.1"
+mapLibreSdk = "13.9.0"
 mapLibreAnnotation = "3.0.2"
-maptilerSdk = "2.7.0"
+maptilerSdk = "2.8.0"
 longdoSdk = "1.3.0"
 # 9.0.4 はクラッシュする。`MapView.<init>` → `EncryptionUtils.decryptPublicConfig`
 # → `Cipher.doFinal` で `IllegalArgumentException: Null input buffer`。
