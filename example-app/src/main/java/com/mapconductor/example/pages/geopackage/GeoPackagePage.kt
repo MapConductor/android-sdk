@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mapconductor.compose.info.InfoBubble
 import com.mapconductor.core.features.GeoPoint
 import com.mapconductor.core.map.MapCameraPosition
 import com.mapconductor.core.map.MapViewStateInterface
@@ -32,6 +33,7 @@ import com.mapconductor.example.ui.DemoMapPageScaffold
 import com.mapconductor.geopackage.GeoPackage
 import com.mapconductor.geopackage.GeoPackageContent
 import com.mapconductor.geopackage.GeoPackageRasterLayer
+import com.mapconductor.vectortile.VectorTileFeature
 import com.mapconductor.vectortile.VectorTileLayer
 import org.json.JSONArray
 import org.json.JSONObject
@@ -144,6 +146,11 @@ private fun featureStyle(
         .toString()
 }
 
+/** A name-like property of a clicked feature: a label's text, else its feature code. */
+private fun featureName(feature: VectorTileFeature): String? =
+    listOf("name", "knj", "ftCode")
+        .firstNotNullOfOrNull { key -> feature.properties[key]?.let { "$key: $it" } }
+
 /**
  * Shows every layer of a GeoPackage on whichever map is chosen: its tile
  * table with `GeoPackageRasterLayer`, its feature tables with
@@ -169,6 +176,7 @@ fun GeoPackagePage(
     var hidden by remember { mutableStateOf<Set<String>>(emptySet()) }
     var opacity by remember { mutableFloatStateOf(1f) }
     var message by remember { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf<Pair<VectorTileFeature, GeoPoint>?>(null) }
 
     LaunchedEffect(Unit) {
         val copied =
@@ -211,7 +219,9 @@ fun GeoPackagePage(
             contentAlignment = Alignment.Center,
         ) {
             mapViewState?.let { state ->
-                MapViewContainer(state = state) {
+                // A click on nothing closes the bubble; the layer's onClick
+                // comes after this, so a click on a feature opens it again.
+                MapViewContainer(state = state, onMapClick = { picked = null }) {
                     val gpkg = file
                     // Kept mounted and hidden rather than removed, so showing
                     // it again reads nothing; the features stay above it by
@@ -230,6 +240,7 @@ fun GeoPackagePage(
                         VectorTileLayer(
                             style = style,
                             zIndex = 1,
+                            onClick = { feature, position -> picked = feature to position },
                             onDiagnostics = { lines ->
                                 lines.lastOrNull { it.contains("GeoPackage") || it.contains("could not") }?.let {
                                     message =
@@ -237,6 +248,14 @@ fun GeoPackagePage(
                                 }
                             },
                         )
+                    }
+                    picked?.let { (feature, position) ->
+                        InfoBubble(position = position) {
+                            Column(modifier = Modifier.testTag("geopackage-picked")) {
+                                Text("${feature.sourceLayer} #${feature.id}", fontSize = 13.sp)
+                                featureName(feature)?.let { Text(it, fontSize = 12.sp) }
+                            }
+                        }
                     }
                 }
             }
